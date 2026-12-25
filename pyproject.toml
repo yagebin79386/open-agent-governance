@@ -1,0 +1,22 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "open-agent-governance"
+version = "0.1.0"
+description = "Open source AI agent governance toolkit for provenance and protected files."
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [{ name = "Ruiqi Tan" }]
+license = "MIT"
+keywords = ["ai-agents", "governance", "provenance", "git", "file-integrity"]
+dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/yagebin79386/open-agent-governance"
+Source = "https://github.com/yagebin79386/open-agent-governance"
+Issues = "https://github.com/yagebin79386/open-agent-governance/issues"
+
+[project.scripts]
+agent-governance = "open_agent_governance.cli:main"
