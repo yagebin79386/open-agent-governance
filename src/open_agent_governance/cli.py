@@ -47,6 +47,6 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Declared protected files: {result['surfaces_declared']}, "
               f"Checked deployed files: {result['files_checked']}, "
               f"{'CLEAN' if result['clean'] else 'DRIFT FOUND'}")
-        for finding in result["findings"]:
-            print(f"[{finding['kind']}] {finding['surface']}: {finding['detail']}")
+        for item in result["findings"] + result["notes"]:
+            print(f"[{item['kind']}] {item['surface']}: {item['detail']}")
     return 0 if result["clean"] else 1

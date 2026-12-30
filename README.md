@@ -50,7 +50,7 @@ used by this package. Extra fields are ignored.
 | `pipeline_id` | Optional | Pipeline name or ID, such as `review`. Copied to the provenance record. |
 | `owner_profile` | Optional | Profile name, such as `team`. Supplies the record's profile unless overridden by `--profile`. |
 | `surfaces` | For a passing check | Array of input objects. Omission means an empty array. Across matching manifests, declare at least one protected file. |
-| `surfaces[].path` | For each input | File path relative to the repository root, optionally followed by a JSON fragment such as `#/checks`. |
+| `surfaces[].path` | For each input | File path relative to the repository root, optionally followed by a JSON fragment such as `#/checks`. Check reports a protected entry without one. |
 | `surfaces[].kind` | For provenance | `contract` or `harness` for instructions, `config` or `weights` for data, `evaluator` for evaluation code. Other values are skipped. Check ignores kind. |
 | `surfaces[].tier` | For protection | **`"tier": "B"` marks the entire file as protected**, including when path has a fragment. `A`, other values and omission leave it unprotected. Provenance ignores tier. |
 
@@ -112,14 +112,20 @@ Check defaults to the current directory (`--deploy-clone`) and searches
 its root for `*.manifest.json`. Use a quoted pattern such as
 `--manifest-glob 'config/*.manifest.json'` to change the search.
 Each unreadable file or invalid JSON document produces a finding.
-An unmatched pattern or zero protected files also produces a finding.
+So does an unmatched pattern, zero protected files, a protected entry
+without a path, a mapping prefix that no protected file starts with and a
+working tree that Git cannot read.
 Any finding means `DRIFT FOUND` and exit code 1. Otherwise check prints
 `CLEAN` and exits 0.
 
 Every protected path must exist in HEAD. Repeat `--map PREFIX DIRECTORY`
 to compare copies byte for byte. The first matching prefix wins and the
-copy uses the file's basename. Without mappings, zero copies are checked.
-Use `--json` to see `files_checked` and individual findings.
+copy uses the file's basename. Without mappings, zero copies are checked and
+only the working tree scan runs. Turning that off as well is a finding.
+Check lists what it left out below the result: `not_compared` for a
+protected file without a mapping, `skipped_manifest` for a manifest with
+another schema version. These notes do not change the exit code.
+Use `--json` to see `files_checked`, `findings` and `notes`.
 
 The working tree scan defaults to the deploy clone. Use `--agent-clone PATH`
 to scan another checkout or `--agent-clone ""` to skip it. The scan matches
