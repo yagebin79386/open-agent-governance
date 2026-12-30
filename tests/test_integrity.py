@@ -115,3 +115,51 @@ def test_check_defaults(world):
     result = integrity.check(clone)
     assert result["files_checked"] == 0
     assert [item["kind"] for item in result["findings"]] == ["working_clone_edit"]
+    assert {item["kind"] for item in result["notes"]} == {"not_compared"}
+
+
+GLOB = "project/config/*.manifest.json"
+
+
+def test_mistyped_mapping_is_not_clean(world):
+    good = world["mapping"]
+    for mapping in ([("project/script-typo/", world["deployed"])],
+                    [*good, ("project/script-typo/", world["deployed"])]):
+        result = integrity.check(world["clone"], None, GLOB, mapping)
+        assert [item["kind"] for item in result["findings"]] == ["unused_mapping"]
+        assert result["findings"][0]["surface"] == "project/script-typo/"
+    # A second mapping for a subdirectory that an earlier prefix already covers is not a typo.
+    assert integrity.check(world["clone"], None, GLOB, [*good, ("project/scripts/fake", world["tmp"])])["clean"]
+
+
+def test_checking_nothing_is_not_clean(world):
+    result = integrity.check(world["clone"], None, GLOB)
+    assert [item["kind"] for item in result["findings"]] == ["nothing_compared"]
+
+
+def test_unreadable_working_tree_is_not_clean(world):
+    for wrong in (world["tmp"] / "typo", world["deployed"]):
+        result = integrity.check(world["clone"], wrong, GLOB, world["mapping"])
+        assert [item["kind"] for item in result["findings"]] == ["working_tree_unreadable"]
+
+
+@pytest.mark.parametrize("entry", [
+    {"tier": "B", "kind": "evaluator"}, {"tier": "B", "path": ""}, {"tier": "B", "path": "#/checks"},
+])
+def test_protected_entry_without_path_is_not_dropped(world, entry):
+    # Beside a valid manifest, so the empty-scope finding does not hide the case.
+    (world["clone"] / "project/config/other.manifest.json").write_text(json.dumps(
+        {"schema_version": "evolution-manifest.v1", "surfaces": [entry]}))
+    result = integrity.check(world["clone"], None, GLOB, world["mapping"])
+    assert result["files_checked"] == 1
+    finding, = result["findings"]
+    assert finding["kind"] == "manifest_error" and finding["surface"].endswith("other.manifest.json")
+
+
+def test_what_was_left_out_is_listed(world):
+    (world["clone"] / "project/config/next.manifest.json").write_text(
+        '{"schema_version": "evolution-manifest.v2"}')
+    result = integrity.check(world["clone"], None, GLOB, world["mapping"])
+    assert result["clean"]
+    assert {item["kind"]: item["surface"].split("/")[-1] for item in result["notes"]} == {
+        "skipped_manifest": "next.manifest.json", "not_compared": "t.manifest.json"}
